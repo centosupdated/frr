@@ -9,7 +9,7 @@
 
 Name: frr
 Version: 7.0
-Release: 4%{?checkout}%{?dist}
+Release: 5%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -25,7 +25,7 @@ BuildRequires: json-c-devel bison >= 2.7 flex perl-XML-LibXML
 BuildRequires: python3-devel python3-sphinx python3-pytest
 BuildRequires: systemd systemd-devel
 BuildRequires: libyang-devel
-Requires: net-snmp ncurses libyang-devel
+Requires: net-snmp ncurses
 Requires(post): systemd /sbin/install-info
 Requires(preun): systemd /sbin/install-info
 Requires(postun): systemd
@@ -34,6 +34,9 @@ Obsoletes: frr-sysvinit quagga
 
 Patch0000: 0000-remove-babeld-and-ldpd.patch
 Patch0001: 0001-use-python3.patch
+Patch0002: 0002-enable-openssl.patch
+Patch0003: 0003-disable-eigrp-crypto.patch
+Patch0004: 0004-fips-mode.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -86,6 +89,7 @@ autoreconf -ivf
     --disable-ldpd \
     --disable-babeld \
     --with-moduledir=%{_libdir}/frr/modules \
+    --with-crypto=openssl \
     --enable-fpm
 
 %make_build MAKEINFO="makeinfo --no-split" PYTHON=%{__python3}
@@ -182,7 +186,7 @@ make check PYTHON=%{__python3}
 %{_libdir}/frr/*.so.*
 %{_libdir}/frr/modules/*
 %config(noreplace) %attr(644,root,root) /etc/logrotate.d/frr
-/etc/frr/daemons
+%config(noreplace) /etc/frr/daemons
 %config(noreplace) /etc/pam.d/frr
 %{_unitdir}/*.service
 /usr/share/yang/*.yang
@@ -210,6 +214,9 @@ make check PYTHON=%{__python3}
 %{_includedir}/frr/eigrpd/*.h
 
 %changelog
+* Tue Sep 03 2019 Michal Ruprich <mruprich@redhat.com> - 7.0-5
+- Resolves: #1719465 - Removal of component Frr or its crypto
+
 * Wed Jun 19 2019 Michal Ruprich <mruprich@redhat.com> - 7.0-4
 - Related: #1657029 - frr-contrib is back, it is breaking the rpmdeplint test
 
