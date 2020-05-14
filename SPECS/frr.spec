@@ -9,7 +9,7 @@
 
 Name: frr
 Version: 7.0
-Release: 6%{?checkout}%{?dist}
+Release: 8%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -30,6 +30,7 @@ Requires(post): systemd /sbin/install-info
 Requires(preun): systemd /sbin/install-info
 Requires(postun): systemd
 Requires: iproute
+Requires: initscripts
 Provides: routingdaemon = %{version}-%{release}
 Obsoletes: frr-sysvinit quagga
 
@@ -38,6 +39,7 @@ Patch0001: 0001-use-python3.patch
 Patch0002: 0002-enable-openssl.patch
 Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
+Patch0005: 0005-igmp-trusted-query.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -215,6 +217,12 @@ make check PYTHON=%{__python3}
 %{_includedir}/frr/eigrpd/*.h
 
 %changelog
+* Tue May 05 2020 Michal Ruprich <michalruprich@gmail.com> - 7.0-8
+- Resolves: #1819319 - frr fails to start start if the initscripts package is missing
+
+* Mon May 04 2020 Michal Ruprich <michalruprich@gmail.com> - 7.0-7
+- Resolves: #1758544 - IGMPv3 queries may lead to DoS
+
 * Tue Mar 10 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-6
 - Resolves: #1776342 - frr has missing dependency on iproute
 
