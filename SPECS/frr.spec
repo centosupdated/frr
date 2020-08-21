@@ -9,7 +9,7 @@
 
 Name: frr
 Version: 7.0
-Release: 8%{?checkout}%{?dist}
+Release: 10%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -40,6 +40,8 @@ Patch0002: 0002-enable-openssl.patch
 Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
 Patch0005: 0005-igmp-trusted-query.patch
+Patch0006: 0006-CVE-2020-12831.patch
+Patch0007: 0007-bfd-port-range.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -217,10 +219,16 @@ make check PYTHON=%{__python3}
 %{_includedir}/frr/eigrpd/*.h
 
 %changelog
-* Tue May 05 2020 Michal Ruprich <michalruprich@gmail.com> - 7.0-8
+* Thu Aug 20 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-10
+- Resolves: #1867793 - FRR does not conform to the source port range specified in RFC5881
+
+* Thu Aug 20 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-9
+- Resolves: #1852476 - default permission issue eases information leaks
+
+* Tue May 05 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-8
 - Resolves: #1819319 - frr fails to start start if the initscripts package is missing
 
-* Mon May 04 2020 Michal Ruprich <michalruprich@gmail.com> - 7.0-7
+* Mon May 04 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-7
 - Resolves: #1758544 - IGMPv3 queries may lead to DoS
 
 * Tue Mar 10 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-6
