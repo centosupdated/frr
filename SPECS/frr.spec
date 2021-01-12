@@ -1,30 +1,26 @@
-%global frr_uid  92
-%global frr_gid  92
-%global vty_group   frrvty
-%global vty_gid     85
-%global frrversion	7.0
+%global frrversion	7.5
 %global frr_libdir /usr/lib/frr
 
 %global _hardened_build 1
 
 Name: frr
-Version: 7.0
-Release: 10%{?checkout}%{?dist}
+Version: 7.5
+Release: 2%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
 Source0: https://github.com/FRRouting/frr/releases/download/%{name}-%{frrversion}/%{name}-%{frrversion}.tar.gz
+Source1: %{name}-tmpfiles.conf
 BuildRequires: perl-generators
-BuildRequires: systemd
 BuildRequires: gcc
 BuildRequires: net-snmp-devel
-BuildRequires: texinfo libcap-devel texi2html autoconf automake libtool patch groff
+BuildRequires: texinfo libcap-devel autoconf automake libtool patch groff
 BuildRequires: readline readline-devel ncurses ncurses-devel
 BuildRequires: git pam-devel c-ares-devel
 BuildRequires: json-c-devel bison >= 2.7 flex perl-XML-LibXML
 BuildRequires: python3-devel python3-sphinx python3-pytest
 BuildRequires: systemd systemd-devel
-BuildRequires: libyang-devel
+BuildRequires: libyang-devel >= 1.0.184
 Requires: net-snmp ncurses
 Requires(post): systemd /sbin/install-info
 Requires(preun): systemd /sbin/install-info
@@ -32,16 +28,14 @@ Requires(postun): systemd
 Requires: iproute
 Requires: initscripts
 Provides: routingdaemon = %{version}-%{release}
-Obsoletes: frr-sysvinit quagga
+Obsoletes: frr-sysvinit quagga frr-contrib
 
 Patch0000: 0000-remove-babeld-and-ldpd.patch
 Patch0001: 0001-use-python3.patch
 Patch0002: 0002-enable-openssl.patch
 Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
-Patch0005: 0005-igmp-trusted-query.patch
 Patch0006: 0006-CVE-2020-12831.patch
-Patch0007: 0007-bfd-port-range.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -51,21 +45,6 @@ of the Internet.
 FRRouting supports BGP4, OSPFv2, OSPFv3, ISIS, RIP, RIPng, PIM, NHRP, PBR, EIGRP and BFD.
 
 FRRouting is a fork of Quagga.
-
-%package contrib
-Summary: Contrib tools for frr
-Requires: %{name}%{?_isa} = %{version}-%{release}
-
-%description contrib
-Contributed/3rd party tools which may be of use with frr.
-
-%package devel
-Summary: Header and object files for frr development
-Requires: %{name}%{?_isa} = %{version}-%{release}
-
-%description devel
-The frr-devel package contains the header and object files necessary for
-developing OSPF-API and frr applications.
 
 %prep
 %autosetup -S git
@@ -86,7 +65,7 @@ autoreconf -ivf
     --enable-ospfapi=no \
     --enable-user=frr \
     --enable-group=frr \
-    --enable-vty-group=%vty_group \
+    --enable-vty-group=frrvty \
     --enable-rtadv \
     --disable-exampledir \
     --enable-systemd=yes \
@@ -109,15 +88,20 @@ mkdir -p %{buildroot}/etc/{frr,rc.d/init.d,sysconfig,logrotate.d,pam.d,default} 
          %{buildroot}%{_unitdir}
 
 mkdir -p -m 0755 %{buildroot}%{_libdir}/frr
+mkdir -p %{buildroot}%{_tmpfilesdir}
 
 %make_install
 
 # Remove this file, as it is uninstalled and causes errors when building on RH9
 rm -rf %{buildroot}/usr/share/info/dir
 
-install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/daemons %{buildroot}/etc/frr/daemons
-install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/frr.service %{buildroot}%{_unitdir}/frr.service
-install -p -m 755 %{_builddir}/%{name}-%{frrversion}/redhat/frr.init %{buildroot}%{frr_libdir}/frr
+install -p -m 644 %{SOURCE1} %{buildroot}%{_tmpfilesdir}/%{name}.conf
+install -p -m 644 %{_builddir}/%{name}-%{frrversion}/tools/etc/frr/daemons %{buildroot}/etc/frr/daemons
+install -p -m 644 %{_builddir}/%{name}-%{frrversion}/tools/frr.service %{buildroot}%{_unitdir}/frr.service
+install -p -m 755 %{_builddir}/%{name}-%{frrversion}/tools/frrinit.sh %{buildroot}%{frr_libdir}/frr
+install -p -m 755 %{_builddir}/%{name}-%{frrversion}/tools/frrcommon.sh %{buildroot}%{frr_libdir}/frrcommon.sh
+install -p -m 755 %{_builddir}/%{name}-%{frrversion}/tools/watchfrr.sh %{buildroot}%{frr_libdir}/watchfrr.sh
+
 install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/frr.logrotate %{buildroot}/etc/logrotate.d/frr
 install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/frr.pam %{buildroot}/etc/pam.d/frr
 install -d -m 775 %{buildroot}/run/frr
@@ -125,12 +109,16 @@ install -d -m 775 %{buildroot}/run/frr
 rm %{buildroot}%{_libdir}/frr/*.la
 rm %{buildroot}%{_libdir}/frr/modules/*.la
 
+#Upstream does not maintain a stable API, these headers from -devel subpackage are no longer needed
+rm %{buildroot}%{_libdir}/frr/*.so
+rm -r %{buildroot}%{_includedir}/frr/
+
 %pre
-getent group %vty_group >/dev/null 2>&1 || groupadd -r %vty_group >/dev/null 2>&1 || :
-getent group frr >/dev/null 2>&1 || groupadd -g frr >/dev/null 2>&1 || :
-getent passwd frr >/dev/null 2>&1 || useradd -M -r -s /sbin/nologin \
+getent group fttvty >/dev/null 2>&1 || groupadd -r frrvty >/dev/null 2>&1 || :
+getent group frr >/dev/null 2>&1 || groupadd -r frr >/dev/null 2>&1 || :
+getent passwd frr >/dev/null 2>&1 || useradd -M -r -g frr -s /sbin/nologin \
  -c "FRRouting suite" -d %{_localstatedir}/run/frr frr || :
-usermod -aG %vty_group frr
+usermod -aG frrvty frr
 
 %post
 %systemd_post frr.service
@@ -140,16 +128,10 @@ if [ -f %{_infodir}/%{name}.inf* ]; then
 fi
 
 # Create dummy files if they don't exist so basic functions can be used.
-if [ ! -e %{_sysconfdir}/frr/zebra.conf ]; then
-    echo "hostname `hostname`" > %{_sysconfdir}/frr/zebra.conf
-    chown frr:frr %{_sysconfdir}/frr/zebra.conf
-    chmod 640 %{_sysconfdir}/frr/zebra.conf
-fi
-
-if [ ! -e %{_sysconfdir}/frr/vtysh.conf ]; then
-    touch %{_sysconfdir}/frr/vtysh.conf
-    chmod 640 %{_sysconfdir}/frr/vtysh.conf
-    chown frr:%{vty_group} %{_sysconfdir}/frr/vtysh.conf
+if [ ! -e %{_sysconfdir}/frr/frr.conf ]; then
+    echo "hostname `hostname`" > %{_sysconfdir}/frr/frr.conf
+    chown frr:frr %{_sysconfdir}/frr/frr.conf
+    chmod 640 %{_sysconfdir}/frr/frr.conf
 fi
 
 %postun
@@ -180,45 +162,33 @@ make check PYTHON=%{__python3}
 %doc ripngd/ripngd.conf.sample
 %doc pimd/pimd.conf.sample
 %doc doc/mpls
-%dir %attr(755,frr,frr) %{_sysconfdir}/frr
+%dir %attr(640,frr,frr) %{_sysconfdir}/frr
 %dir %attr(755,frr,frr) /var/log/frr
 %dir %attr(755,frr,frr) /run/frr
 %{_infodir}/*info*
 %{_mandir}/man*/*
+%dir %{frr_libdir}/
 %{frr_libdir}/*
 %{_bindir}/*
 %dir %{_libdir}/frr
 %{_libdir}/frr/*.so.*
+%dir %{_libdir}/frr/modules/
 %{_libdir}/frr/modules/*
 %config(noreplace) %attr(644,root,root) /etc/logrotate.d/frr
-%config(noreplace) /etc/frr/daemons
+%config(noreplace) %attr(644,frr,frr) /etc/frr/daemons
 %config(noreplace) /etc/pam.d/frr
 %{_unitdir}/*.service
+%dir /usr/share/yang
 /usr/share/yang/*.yang
-#%%{_libdir}/frr/frr/libyang_plugins/*
-
-%files contrib
-%defattr(-,root,root)
-%doc COPYING
-%doc %attr(0644,root,root) tools/frrinit.sh
-%doc %attr(0644,root,root) tools/watchfrr.sh
-%doc %attr(0644,root,root) tools/zebra.el
-%doc %attr(0644,root,root) tools/rrcheck.pl
-%doc %attr(0644,root,root) tools/rrlookup.pl
-
-%files devel
-%defattr(-,root,root)
-%doc COPYING
-%dir %{_libdir}/frr/
-%{_libdir}/frr/*.so
-%dir %{_includedir}/frr
-%{_includedir}/frr/*.h
-%dir %{_includedir}/frr/ospfd
-%{_includedir}/frr/ospfd/*.h
-%dir %{_includedir}/frr/eigrpd
-%{_includedir}/frr/eigrpd/*.h
+%{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Thu Jan 07 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-2
+- Related: #1889323 - Obsoleting frr-contrib
+
+* Thu Jan 07 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-1
+- Resolves: #1889323 - [RFE] Rebase FRR to 7.5
+
 * Thu Aug 20 2020 Michal Ruprich <mruprich@redhat.com> - 7.0-10
 - Resolves: #1867793 - FRR does not conform to the source port range specified in RFC5881
 
