@@ -67,8 +67,8 @@ index 81b4b39..cce33d9 100644
 +		return ferr_cfg_invalid("FIPS mode is enabled, md5 authentication is disabled");
 +
  	circuit->passwd.len = len;
- 	strncpy((char *)circuit->passwd.passwd, passwd, 255);
- 	circuit->passwd.type = passwd_type;
+ 	strlcpy((char *)circuit->passwd.passwd, passwd,
+ 		sizeof(circuit->passwd.passwd));
 diff --git a/isisd/isisd.c b/isisd/isisd.c
 index 419127c..a6c36af 100644
 --- a/isisd/isisd.c
@@ -82,8 +82,8 @@ index 419127c..a6c36af 100644
 +			return ferr_cfg_invalid("FIPS mode is enabled, md5 authentication is disabled");
 +
  		modified.len = len;
- 		strncpy((char *)modified.passwd, passwd, 255);
- 		modified.type = passwd_type;
+ 		strlcpy((char *)modified.passwd, passwd,
+ 			sizeof(modified.passwd));
 diff --git a/ripd/rip_cli.c b/ripd/rip_cli.c
 index 5bb81ef..02a09ef 100644
 --- a/ripd/rip_cli.c
@@ -100,4 +100,4 @@ index 5bb81ef..02a09ef 100644
 +
  	nb_cli_enqueue_change(vty, "./authentication-scheme/mode", NB_OP_MODIFY,
  			      strmatch(mode, "md5") ? "md5" : "plain-text");
- 	nb_cli_enqueue_change(vty, "./authentication-scheme/md5-auth-length",
+ 	if (strmatch(mode, "md5"))

@@ -1,37 +1,3 @@
-diff --git a/eigrpd/eigrp_vty.c b/eigrpd/eigrp_vty.c
-index fc5bdbd..56ebac6 100644
---- a/eigrpd/eigrp_vty.c
-+++ b/eigrpd/eigrp_vty.c
-@@ -968,6 +968,9 @@ DEFUN (eigrp_authentication_mode,
-        "Keyed message digest\n"
-        "HMAC SHA256 algorithm \n")
- {
-+	vty_out(vty, " EIGRP Authentication is disabled\n");
-+	return CMD_WARNING_CONFIG_FAILED;
-+
- 	VTY_DECLVAR_CONTEXT(interface, ifp);
- 	struct eigrp_interface *ei = ifp->info;
- 	struct eigrp *eigrp;
-@@ -1003,6 +1006,9 @@ DEFUN (no_eigrp_authentication_mode,
-        "Keyed message digest\n"
-        "HMAC SHA256 algorithm \n")
- {
-+	vty_out(vty, " EIGRP Authentication is disabled\n");
-+	return CMD_WARNING_CONFIG_FAILED;
-+
- 	VTY_DECLVAR_CONTEXT(interface, ifp);
- 	struct eigrp_interface *ei = ifp->info;
- 	struct eigrp *eigrp;
-@@ -1034,6 +1040,9 @@ DEFPY (eigrp_authentication_keychain,
-        "Autonomous system number\n"
-        "Name of key-chain\n")
- {
-+	vty_out(vty, " EIGRP Authentication is disabled\n");
-+	return CMD_WARNING_CONFIG_FAILED;
-+
- 	VTY_DECLVAR_CONTEXT(interface, ifp);
- 	struct eigrp_interface *ei = ifp->info;
- 	struct eigrp *eigrp;
 diff --git a/eigrpd/eigrp_packet.c b/eigrpd/eigrp_packet.c
 index bedaf15..8dc09bf 100644
 --- a/eigrpd/eigrp_packet.c
@@ -122,7 +88,7 @@ index bedaf15..8dc09bf 100644
  	struct TLV_SHA256_Authentication_Type *auth_TLV;
 @@ -283,6 +303,9 @@ int eigrp_make_sha256_digest(struct eigrp_interface *ei, struct stream *s,
  
- 	inet_ntop(AF_INET, &ei->address->u.prefix4, source_ip, PREFIX_STRLEN);
+ 	inet_ntop(AF_INET, &ei->address.u.prefix4, source_ip, PREFIX_STRLEN);
  
 +#ifdef CRYPTO_OPENSSL
 +	//TBD when eigrpd crypto is fixed in upstream
@@ -251,3 +217,36 @@ index 8db4903..2a4f0bb 100644
  #include "vty.h"
  #include "plist.h"
  #include "plist_int.h"
+diff --git a/eigrpd/eigrp_cli.c b/eigrpd/eigrp_cli.c
+index a93d4c8..b01e121 100644
+--- a/eigrpd/eigrp_cli.c
++++ b/eigrpd/eigrp_cli.c
+@@ -25,6 +25,7 @@
+ #include "lib/command.h"
+ #include "lib/log.h"
+ #include "lib/northbound_cli.h"
++#include "lib/libfrr.h"
+ 
+ #include "eigrp_structs.h"
+ #include "eigrpd.h"
+@@ -726,6 +726,20 @@ DEFPY(
+ 	"Keyed message digest\n"
+ 	"HMAC SHA256 algorithm \n")
+ {
++	//EIGRP authentication is currently broken in FRR
++	switch (frr_get_cli_mode()) {
++	case FRR_CLI_CLASSIC:
++		vty_out(vty, "%% Eigrp Authentication is disabled\n\n");
++		break;
++	case FRR_CLI_TRANSACTIONAL:
++		vty_out(vty,
++			"%% Failed to edit candidate configuration - "
++			"Eigrp Authentication is disabled.\n\n");
++		break;
++	}
++
++	return CMD_WARNING_CONFIG_FAILED;
++
+ 	char xpath[XPATH_MAXLEN], xpath_auth[XPATH_MAXLEN + 64];
+ 
+ 	snprintf(xpath, sizeof(xpath), "./frr-eigrpd:eigrp/instance[asn='%s']",
