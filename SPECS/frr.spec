@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 7.5
-Release: 4%{?checkout}%{?dist}
+Release: 7%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -37,6 +37,8 @@ Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
 Patch0006: 0006-CVE-2020-12831.patch
 Patch0007: 0007-frrinit.patch
+Patch0008: 0008-ospf-multi-instance.patch
+Patch0009: 0009-bgp-ttl-security.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -197,6 +199,16 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Thu Sep 30 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-7
+- Related: #1917269 - Wrong value in gating file
+
+* Fri Sep 17 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-6
+- Related: #1917269 - Incomplete patch, adding gating rules
+
+* Thu Sep 16 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-5
+- Resolves: #1979426 - Unable to configure OSPF in multi-instance mode
+- Resolves: #1917269 - vtysh running-config output not showing bgp ttl-security hops option
+
 * Tue Jan 12 2021 root - 7.5-4
 - Related: #1889323 - Fixing start-up with old config file
 
