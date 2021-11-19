@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 7.5
-Release: 7%{?checkout}%{?dist}
+Release: 8%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -199,6 +199,9 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Tue Nov 16 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-8
+- Resolves: #2021819 - Rebuilding for the new json-c
+
 * Thu Sep 30 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-7
 - Related: #1917269 - Wrong value in gating file
 
