@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 8.0
-Release: 3%{?checkout}%{?dist}
+Release: 5%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -59,6 +59,7 @@ Patch0005: 0005-use-python3.patch
 #Adding a patch from frr after rebase
 #We would have hit this surely later, better apply the patch now
 Patch0006: 0006-prefix-list-duplication.patch
+Patch0007: 0007-ospf-opaque-lsa.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -210,6 +211,12 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Tue Nov 16 2021 Michal Ruprich <mruprich@redhat.com> - 8.0-5
+- Resolves: #2023318 - Rebuilding for the new json-c library
+
+* Wed Sep 01 2021 Michal Ruprich <mruprich@redhat.com> - 8.0-4
+- Resolves: #1997603 - ospfd not running with ospf opaque-lsa option used
+
 * Mon Aug 16 2021 Michal Ruprich <mruprich@redhat.com> - 8.0-3
 - Related: #1990858 - Fixing prefix-list duplication check
 
