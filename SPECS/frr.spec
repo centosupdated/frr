@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 7.5
-Release: 8%{?checkout}%{?dist}
+Release: 9%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -39,6 +39,7 @@ Patch0006: 0006-CVE-2020-12831.patch
 Patch0007: 0007-frrinit.patch
 Patch0008: 0008-ospf-multi-instance.patch
 Patch0009: 0009-bgp-ttl-security.patch
+Patch0010: 0010-bfd-reload.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -199,6 +200,9 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Fri Dec 10 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-9
+- Resolves: #2029958 - FRR reloader generating invalid BFD configurations, exits with error
+
 * Tue Nov 16 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-8
 - Resolves: #2021819 - Rebuilding for the new json-c
 
