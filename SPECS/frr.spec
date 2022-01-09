@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 7.5
-Release: 9%{?checkout}%{?dist}
+Release: 11%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -40,6 +40,8 @@ Patch0007: 0007-frrinit.patch
 Patch0008: 0008-ospf-multi-instance.patch
 Patch0009: 0009-bgp-ttl-security.patch
 Patch0010: 0010-bfd-reload.patch
+Patch0011: 0011-designated-router.patch
+Patch0012: 0012-bfd-peers-crash.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -200,6 +202,12 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Wed Jan 05 2022 Michal Ruprich <mruprich@redhat.com> - 7.5-11
+- Resolves: #2034328 - Bfdd crash in metallb CI
+
+* Tue Jan 04 2022 Michal Ruprich <mruprich@redhat.com> - 7.5-10
+- Resolves: #2020878 - frr ospfd show ip ospf interface does not show designated router info
+
 * Fri Dec 10 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-9
 - Resolves: #2029958 - FRR reloader generating invalid BFD configurations, exits with error
 
