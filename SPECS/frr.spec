@@ -5,7 +5,7 @@
 
 Name: frr
 Version: 7.5
-Release: 4%{?checkout}%{?dist}
+Release: 4%{?checkout}%{?dist}.2
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -37,6 +37,8 @@ Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
 Patch0006: 0006-CVE-2020-12831.patch
 Patch0007: 0007-frrinit.patch
+Patch0008: 0008-bfd-reload.patch
+Patch0012: 0012-bfd-peers-crash.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -197,6 +199,12 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Wed Jan 05 2022 Michal Ruprich <mruprich@redhat.com> - 7.5-4.2
+- Resolves: #2037200 - Bfdd crash in metallb CI
+
+* Fri Dec 10 2021 Michal Ruprich <mruprich@redhat.com> - 7.5-4.1
+- Resolves: #2031077 - FRR reloader generating invalid BFD configurations, exits with error
+
 * Tue Jan 12 2021 root - 7.5-4
 - Related: #1889323 - Fixing start-up with old config file
 
