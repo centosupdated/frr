@@ -1,0 +1,10 @@
+diff --git a/tools/frr-reload.py b/tools/frr-reload.py
+index c28a971..72ac201 100755
+--- a/tools/frr-reload.py
++++ b/tools/frr-reload.py
+@@ -1,4 +1,4 @@
+-#!/usr/bin/python
++#!/usr/bin/python3
+ # Frr Reloader
+ # Copyright (C) 2014 Cumulus Networks, Inc.
+ #
