@@ -1,11 +1,11 @@
-%global frrversion	7.5
+%global frrversion	7.5.1
 %global frr_libdir /usr/lib/frr
 
 %global _hardened_build 1
 
 Name: frr
-Version: 7.5
-Release: 11%{?checkout}%{?dist}
+Version: 7.5.1
+Release: 1%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -37,11 +37,8 @@ Patch0003: 0003-disable-eigrp-crypto.patch
 Patch0004: 0004-fips-mode.patch
 Patch0006: 0006-CVE-2020-12831.patch
 Patch0007: 0007-frrinit.patch
-Patch0008: 0008-ospf-multi-instance.patch
-Patch0009: 0009-bgp-ttl-security.patch
-Patch0010: 0010-bfd-reload.patch
-Patch0011: 0011-designated-router.patch
-Patch0012: 0012-bfd-peers-crash.patch
+Patch0008: 0008-designated-router.patch
+Patch0009: 0009-routemap.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -202,6 +199,10 @@ make check PYTHON=%{__python3}
 %{_tmpfilesdir}/%{name}.conf
 
 %changelog
+* Wed May 11 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-1
+- Resolves: #2018451 - Rebase of frr to version 7.5.1
+- Resolves: #1975361 - the dynamic routing setup does not work any more
+
 * Wed Jan 05 2022 Michal Ruprich <mruprich@redhat.com> - 7.5-11
 - Resolves: #2034328 - Bfdd crash in metallb CI
 
