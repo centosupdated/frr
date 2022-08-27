@@ -1,16 +1,21 @@
 %global frrversion	7.5.1
-%global frr_libdir /usr/lib/frr
+%global frr_libdir /usr/libexec/frr
 
 %global _hardened_build 1
+%global selinuxtype targeted
+%bcond_without selinux
 
 Name: frr
 Version: 7.5.1
-Release: 1%{?checkout}%{?dist}
+Release: 3%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
 Source0: https://github.com/FRRouting/frr/releases/download/%{name}-%{frrversion}/%{name}-%{frrversion}.tar.gz
 Source1: %{name}-tmpfiles.conf
+Source2: frr.fc
+Source3: frr.te
+Source4: frr.if
 BuildRequires: perl-generators
 BuildRequires: gcc
 BuildRequires: net-snmp-devel
@@ -27,6 +32,11 @@ Requires(preun): systemd /sbin/install-info
 Requires(postun): systemd
 Requires: iproute
 Requires: initscripts
+
+%if 0%{?with_selinux}
+Requires: (%{name}-selinux if selinux-policy-%{selinuxtype})
+%endif
+
 Provides: routingdaemon = %{version}-%{release}
 Obsoletes: frr-sysvinit quagga frr-contrib
 
@@ -39,6 +49,8 @@ Patch0006: 0006-CVE-2020-12831.patch
 Patch0007: 0007-frrinit.patch
 Patch0008: 0008-designated-router.patch
 Patch0009: 0009-routemap.patch
+Patch0010: 0010-moving-executables.patch
+Patch0011: 0011-reload-bfd-profile.patch
 
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
@@ -49,8 +61,25 @@ FRRouting supports BGP4, OSPFv2, OSPFv3, ISIS, RIP, RIPng, PIM, NHRP, PBR, EIGRP
 
 FRRouting is a fork of Quagga.
 
+%if 0%{?with_selinux}
+%package selinux
+Summary:       Selinux policy for FRR
+BuildArch:     noarch
+Requires:      selinux-policy-%{selinuxtype}
+Requires(post):        selinux-policy-%{selinuxtype}
+BuildRequires: selinux-policy-devel
+%{?selinux_requires}
+
+%description selinux
+SELinux policy modules for FRR package
+
+%endif
+
 %prep
 %autosetup -S git
+#SELinux
+mkdir selinux
+cp -p %{SOURCE2} %{SOURCE3} %{SOURCE4} selinux
 
 %build
 autoreconf -ivf
@@ -85,6 +114,12 @@ pushd doc
 make info
 popd
 
+#SELinux policy
+%if 0%{?with_selinux}
+make -C selinux -f %{_datadir}/selinux/devel/Makefile %{name}.pp
+bzip2 -9 selinux/%{name}.pp
+%endif
+
 %install
 mkdir -p %{buildroot}/etc/{frr,rc.d/init.d,sysconfig,logrotate.d,pam.d,default} \
          %{buildroot}/var/log/frr %{buildroot}%{_infodir} \
@@ -109,6 +144,12 @@ install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/frr.logrotate %{buil
 install -p -m 644 %{_builddir}/%{name}-%{frrversion}/redhat/frr.pam %{buildroot}/etc/pam.d/frr
 install -d -m 775 %{buildroot}/run/frr
 
+%if 0%{?with_selinux}
+install -D -m 644 selinux/%{name}.pp.bz2 \
+       %{buildroot}%{_datadir}/selinux/packages/%{selinuxtype}/%{name}.pp.bz2
+install -D -m 644 selinux/%{name}.if %{buildroot}%{_datadir}/selinux/devel/include/distributed/%{name}.if
+%endif
+
 rm %{buildroot}%{_libdir}/frr/*.la
 rm %{buildroot}%{_libdir}/frr/modules/*.la
 
@@ -124,6 +165,8 @@ getent passwd frr >/dev/null 2>&1 || useradd -M -r -g frr -s /sbin/nologin \
 usermod -aG frrvty frr
 
 %post
+#Because we move files to /usr/libexec, we need to reload .service files as well
+/usr/bin/systemctl daemon-reload
 %systemd_post frr.service
 
 if [ -f %{_infodir}/%{name}.inf* ]; then
@@ -163,6 +206,26 @@ fi
 %preun
 %systemd_preun frr.service
 
+#SELinux
+%if 0%{?with_selinux}
+%pre selinux
+%selinux_relabel_pre -s %{selinuxtype}
+
+%post selinux
+%selinux_modules_install -s %{selinuxtype} %{_datadir}/selinux/packages/%{selinuxtype}/%{name}.pp.bz2
+%selinux_relabel_post -s %{selinuxtype}
+#/var/tmp and /var/run need to be relabeled as well if FRR is running before upgrade
+%{_sbindir}/restorecon -R /var/tmp/frr &> /dev/null
+%{_sbindir}/restorecon -R /var/run/frr &> /dev/null
+
+%postun selinux
+if [ $1 -eq 0 ]; then
+    %selinux_modules_uninstall -s %{selinuxtype} %{name}
+    %selinux_relabel_post -s %{selinuxtype}
+fi
+
+%endif
+
 %check
 make check PYTHON=%{__python3}
 
@@ -198,7 +261,21 @@ make check PYTHON=%{__python3}
 /usr/share/yang/*.yang
 %{_tmpfilesdir}/%{name}.conf
 
+%if 0%{?with_selinux}
+%files selinux
+%{_datadir}/selinux/packages/%{selinuxtype}/%{name}.pp.*
+%{_datadir}/selinux/devel/include/distributed/%{name}.if
+%ghost %verify(not md5 size mode mtime) %{_sharedstatedir}/selinux/%{selinuxtype}/active/modules/200/%{name}
+%endif
+
 %changelog
+* Thu Aug 25 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-3
+- Resolves: #2054160 - FRR reloader does not disable BFD when unsetting BFD profile
+
+* Wed Aug 24 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-2
+- Resolves: #1941765 - AVCs while running frr tests on RHEL 8.4.0 Beta-1.2
+- Resolves: #1714984 - SELinux policy (daemons) changes required for package
+
 * Wed May 11 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-1
 - Resolves: #2018451 - Rebase of frr to version 7.5.1
 - Resolves: #1975361 - the dynamic routing setup does not work any more
