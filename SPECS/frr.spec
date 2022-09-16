@@ -7,7 +7,7 @@
 
 Name: frr
 Version: 7.5.1
-Release: 3%{?checkout}%{?dist}
+Release: 4%{?checkout}%{?dist}
 Summary: Routing daemon
 License: GPLv2+
 URL: http://www.frrouting.org
@@ -34,7 +34,7 @@ Requires: iproute
 Requires: initscripts
 
 %if 0%{?with_selinux}
-Requires: (%{name}-selinux if selinux-policy-%{selinuxtype})
+Requires: (%{name}-selinux = %{version}-%{release} if selinux-policy-%{selinuxtype})
 %endif
 
 Provides: routingdaemon = %{version}-%{release}
@@ -269,6 +269,9 @@ make check PYTHON=%{__python3}
 %endif
 
 %changelog
+* Thu Sep 15 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-4
+- Resolves: #2126040 - Frr is unable to push routes to the system routing table
+
 * Thu Aug 25 2022 Michal Ruprich <mruprich@redhat.com> - 7.5.1-3
 - Resolves: #2054160 - FRR reloader does not disable BFD when unsetting BFD profile
 
